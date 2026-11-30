@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     const newData = await prisma.distributeAidForm.create({
       data: {
-        beneficiaryName: String(beneficiaryName).trim(),
+        citizenName : String(beneficiaryName).trim(),
         aidType: String(aidType).trim(),
         quantity: Number(quantity),
         distributionDate: parsedDate,

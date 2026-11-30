@@ -20,7 +20,7 @@ function toUiStatus(status: string): string {
 function normalizeContact(contact: any) {
   return {
     id: contact.id,
-    beneficiaryId: contact.beneficiaryId,
+    citizenId: contact.citizenId,
     institutionId: contact.institutionId,
     type: contact.type ?? '',
     notes: contact.notes ?? '',
@@ -33,7 +33,7 @@ function normalizeContact(contact: any) {
 
 // --- 2. قواعد التحقق (Schemas) ---
 const createSchema = z.object({
-  beneficiaryId: z.string().min(1, 'المستفيد مطلوب'),
+  citizenId: z.string().min(1, 'المستفيد مطلوب'),
   institutionId: z.string().min(1, 'المؤسسة مطلوبة'),
   status: z.string().min(1, 'الحالة مطلوبة'),
   type: z.string().min(1, 'نوع التواصل مطلوب'),
@@ -56,17 +56,17 @@ export async function GET(req: NextRequest) {
     const typeParam = req.nextUrl.searchParams.get('type')
     
     if (typeParam === 'options') {
-      const [beneficiaries, institutions] = await Promise.all([
-        prisma.beneficiary.findMany({ select: { id: true, name: true } }),
+      const [citizens, institutions] = await Promise.all([
+        prisma.citizens.findMany({ select: { id: true, name: true } }),
         prisma.institution.findMany({ select: { id: true, name: true } }),
       ])
-      return NextResponse.json({ beneficiaries, institutions })
+      return NextResponse.json({ citizens, institutions })
     }
 
     const contacts = await prisma.contact.findMany({
       orderBy: { date: 'desc' },
       include: {
-        beneficiary: { select: { name: true } },
+        Citizens: { select: { name: true } },
         institution: { select: { name: true } },
       },
     })
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
 
     const created = await prisma.contact.create({
       data: {
-        beneficiaryId: body.beneficiaryId,
+        citizenId: body.citizenId,
         institutionId: body.institutionId,
         status: toDbStatus(body.status),
         type: body.type,
@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
         notes: body.notes || '',
       },
       include: { 
-        beneficiary: { select: { name: true } }, 
+        Citizens: { select: { name: true } }, 
         institution: { select: { name: true } } 
       },
     })
@@ -127,7 +127,7 @@ export async function PUT(req: NextRequest) {
       where: { id: contactId },
       data: updateData,
       include: { 
-        beneficiary: { select: { name: true } }, 
+        Citizens: { select: { name: true } }, 
         institution: { select: { name: true } } 
       },
     })

@@ -183,8 +183,8 @@ model Service {
   departmentId        String
   createdAt           DateTime             @default(now())
   institutionServices InstitutionService[]
-  
-  // 👈 إضافة الحذف المتتالي للعلاقة مع القسم هنا
+
+  // إضافة الحذف المتتالي للعلاقة مع القسم هنا
   department          Department           @relation(fields: [departmentId], references: [id], onDelete: Cascade)
 }
 
@@ -199,8 +199,8 @@ model Doctor {
   createdAt    DateTime    @default(now())
   workSchedule String
   hospital     Hospital    @relation(fields: [hospitalId], references: [id])
-  
-  // 👈 إضافة الحذف المتتالي للعلاقة مع القسم هنا
+
+  // إضافة الحذف المتتالي للعلاقة مع القسم هنا
   department   Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
 }
 
@@ -208,6 +208,8 @@ model Address {
   id          String     @id @default(uuid())
   title       String
   description String?
+  area        String?
+  location    String?
   campId      String?
   createdAt   DateTime   @default(now())
   region      Region
@@ -242,6 +244,7 @@ model Aid {
   quantity     Int
   dateReceived DateTime
   donor        String?
+  notes        String?
   status       String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -315,15 +318,15 @@ model SystemLog {
 }
 
 model Contact {
-  id            String      @id @default(uuid())
+  id            String        @id @default(uuid())
   institutionId String
   type          String?
-  date          DateTime    @default(now())
+  date          DateTime      @default(now())
   notes         String?
   status        ContactStatus @default(NOT_DONE)
   citizenId     String
-  Citizens      Citizens    @relation(fields: [citizenId], references: [id], onDelete: Cascade)
-  institution   Institution @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  Citizens      Citizens      @relation(fields: [citizenId], references: [id], onDelete: Cascade)
+  institution   Institution   @relation(fields: [institutionId], references: [id], onDelete: Cascade)
 }
 
 model Emergency {
@@ -350,8 +353,9 @@ model EnterpriseProduct {
 
 model VerificationToken {
   identifier String
-  token      String   @unique
+  token      String                   @unique
   expires    DateTime
+  purpose    VerificationTokenPurpose @default(EMAIL_VERIFY)
 
   @@unique([identifier, token])
 }
@@ -407,17 +411,19 @@ model DistributeAidForm {
 }
 
 model RequestAid {
-  id          String             @id @default(uuid())
-  fullName    String
-  nationalId  String
-  phone       String
-  aidType     String
-  familyCount Int
-  address     String
-  notes       String?
-  status      DistributionStatus @default(PENDING)
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  id            String             @id @default(uuid())
+  referenceCode String?            @unique
+  fullName      String
+  nationalId    String
+  phone         String
+  aidType       String
+  familyCount   Int
+  address       String
+  notes         String?
+  adminNotes    String?
+  status        DistributionStatus @default(PENDING)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
 }
 
 model Citizens {
@@ -480,6 +486,11 @@ model WaterPoint {
   createdAt DateTime         @default(now())
   updatedAt DateTime
   Place     Place?           @relation(fields: [placeId], references: [id])
+}
+
+enum VerificationTokenPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
 }
 
 enum UserStatus {

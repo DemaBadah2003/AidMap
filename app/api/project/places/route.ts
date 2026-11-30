@@ -149,7 +149,7 @@ export async function GET(req: NextRequest) {
           capacity: c.capacity ?? 0,
           occupancy: c.currentFamiliesCount ?? 0,
           availableBeds: available,
-          statusText: c.status === 'FULL' ? 'ممتلئ' : c.status === 'ALMOST_FULL' ? 'شبه ممتلئ' : 'متاح',
+          statusText: c.status === 'FULL' ? 'ممتلئ' : 'غير ممتلئ',
         })
       }
     }

@@ -5,9 +5,10 @@ export async function GET(req: NextRequest) {
   const ip = clientIp(req)
   const rl = rateLimit(`geocode:${ip}`, 40, 60_000)
   if (!rl.ok) {
+    const retry = 'retryAfterSec' in rl ? rl.retryAfterSec : 60
     return NextResponse.json(
       { items: [] },
-      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSec) } },
+      { status: 429, headers: { 'Retry-After': String(retry) } },
     )
   }
 

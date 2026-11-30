@@ -4,7 +4,6 @@ import * as React from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
-type AnimationVariantType = 'spring' | 'tween' | 'inertia' | 'decay' | 'keyframes';
 type AnimationType = 'default' | 'flip' | 'reveal';
 
 interface AvatarGroupContextValue {
@@ -111,6 +110,8 @@ export function AvatarGroupItem({
     x.set((event.nativeEvent as MouseEvent).offsetX - halfWidth);
   };
 
+  // ملاحظة: `as const` ضرورية حتى يفهم TypeScript أن type و ease قيم حرفية
+  // (literal) وليست string عامة، وهذا ما يطلبه framer-motion.
   const animationVariants = {
     default: {
       initial: { opacity: 0, y: 20, scale: 0.6 },
@@ -119,7 +120,7 @@ export function AvatarGroupItem({
         y: 0,
         scale: 1,
         transition: {
-          type: 'spring' as AnimationVariantType,
+          type: 'spring' as const,
           stiffness: 260,
           damping: 10,
         },
@@ -130,7 +131,7 @@ export function AvatarGroupItem({
         scale: 0.6,
         transition: {
           duration: 0.2,
-          ease: 'easeInOut',
+          ease: 'easeInOut' as const,
         },
       },
     },
@@ -140,7 +141,7 @@ export function AvatarGroupItem({
         opacity: 1,
         rotateX: 0,
         transition: {
-          type: 'spring' as AnimationVariantType,
+          type: 'spring' as const,
           stiffness: 180,
           damping: 25,
         },
@@ -150,14 +151,22 @@ export function AvatarGroupItem({
         rotateX: -90,
         transition: {
           duration: 0.3,
-          ease: 'easeInOut',
+          ease: 'easeInOut' as const,
         },
       },
     },
     reveal: {
       initial: { opacity: 0, scale: 0.95 },
-      animate: { opacity: 1, scale: 1, transition: { duration: 0.15, ease: 'easeOut' } },
-      exit: { opacity: 0, scale: 0.95, transition: { duration: 0.1, ease: 'easeIn' } },
+      animate: {
+        opacity: 1,
+        scale: 1,
+        transition: { duration: 0.15, ease: 'easeOut' as const },
+      },
+      exit: {
+        opacity: 0,
+        scale: 0.95,
+        transition: { duration: 0.1, ease: 'easeIn' as const },
+      },
     },
   };
 
