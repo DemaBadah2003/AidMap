@@ -63,3 +63,5 @@ dist-ssr
 .env.*
 .claude/
 nul
+.prisma-composer/
+.alchemy/
