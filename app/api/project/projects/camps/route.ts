@@ -4,10 +4,10 @@ import prisma from '@/lib/prisma'
 // 1. جلب كافة المخيمات (GET)
 export async function GET() {
   try {
-    const camps = await prisma.camps.findMany({
-      where: { isTrashed: false },
-      orderBy: { createdAt: 'desc' },
-    })
+    const camps = await prisma.orm.public.Camps
+      .where((c) => c.isTrashed.eq(false))
+      .orderBy((c) => c.createdAt.desc())
+      .all()
     return NextResponse.json(camps)
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch camps' }, { status: 500 })
@@ -19,15 +19,13 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json()
     
-    const newCamp = await prisma.camps.create({
-      data: {
-        name: body.name,                 // موحد
-        area: body.area,                 // موحد
-        subArea: body.subArea,           // موحد
-        capacity: Number(body.capacity) || 0,
-        currentFamiliesCount: Number(body.currentFamiliesCount) || 0,
-        status: Number(body.currentFamiliesCount) >= Number(body.capacity) ? 'FULL' : 'NOT_FULL'
-      }
+    const newCamp = await prisma.orm.public.Camps.create({
+      name: body.name,                 // موحد
+      area: body.area,                 // موحد
+      subArea: body.subArea,           // موحد
+      capacity: Number(body.capacity) || 0,
+      currentFamiliesCount: Number(body.currentFamiliesCount) || 0,
+      status: Number(body.currentFamiliesCount) >= Number(body.capacity) ? 'FULL' : 'NOT_FULL'
     })
     
     return NextResponse.json(newCamp)
@@ -46,17 +44,16 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json()
     
-    const updatedCamp = await prisma.camps.update({
-      where: { id },
-      data: {
+    const updatedCamp = await prisma.orm.public.Camps
+      .where({ id })
+      .update({
         name: body.name,                 // موحد
         area: body.area,                 // موحد
         subArea: body.subArea,           // موحد
         capacity: Number(body.capacity),
         currentFamiliesCount: Number(body.currentFamiliesCount),
         status: Number(body.currentFamiliesCount) >= Number(body.capacity) ? 'FULL' : 'NOT_FULL'
-      }
-    })
+      })
     
     return NextResponse.json(updatedCamp)
   } catch (error) {
@@ -72,10 +69,9 @@ export async function DELETE(req: NextRequest) {
     const id = searchParams.get('id')
     if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 })
 
-    await prisma.camps.update({
-      where: { id },
-      data: { isTrashed: true }
-    })
+    await prisma.orm.public.Camps
+      .where({ id })
+      .update({ isTrashed: true })
     
     return NextResponse.json({ success: true })
   } catch (error) {

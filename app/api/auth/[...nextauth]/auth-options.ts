@@ -1,16 +1,20 @@
 import bcrypt from "bcrypt";
 import type { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import prisma from "@/lib/prisma";
-import { UserStatus } from "@prisma/client";
+import { appInput } from "@/lib/app-config";
+import { UserStatus } from "@/lib/enums";
 
 function parseRememberMe(raw: unknown): boolean {
   return raw === true || raw === "true" || raw === "on" || raw === "1";
 }
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
+  // Read lazily from the service input: `next build` imports this module
+  // without the runtime environment, so the secret is resolved per request.
+  get secret() {
+    return appInput().nextAuthSecret.expose();
+  },
 
   providers: [
     CredentialsProvider({
@@ -37,10 +41,10 @@ export const authOptions: NextAuthOptions = {
 
         const rememberMe = parseRememberMe(credentials.rememberMe);
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
-          include: { role: true },
-        });
+        const user = await prisma.orm.public.User
+          .include('role')
+          .where((u) => u.email.eq(credentials.email))
+          .first();
 
         if (!user) {
           throw new Error(
@@ -83,10 +87,9 @@ export const authOptions: NextAuthOptions = {
           );
         }
 
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { lastSignInAt: new Date() },
-        });
+        await prisma.orm.public.User
+          .where({ id: user.id })
+          .update({ lastSignInAt: new Date() });
 
         return {
           id: user.id,

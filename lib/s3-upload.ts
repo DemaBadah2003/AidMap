@@ -1,13 +1,16 @@
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { uid } from './helpers';
+import { appInput } from './app-config';
 import { getS3ClientInstance } from './s3-client';
 
 // Get storage configuration
 function getConfig() {
+  const input = appInput();
+
   return {
-    bucket: process.env.STORAGE_BUCKET || 'shoplit',
-    cdnUrl: process.env.STORAGE_CDN_URL?.replace(/\/$/, ''),
-    endpoint: process.env.STORAGE_ENDPOINT?.replace(/\/$/, ''),
+    bucket: input.storageBucket || 'shoplit',
+    cdnUrl: input.storageCdnUrl?.replace(/\/$/, ''),
+    endpoint: input.storageEndpoint?.replace(/\/$/, ''),
   };
 }
 

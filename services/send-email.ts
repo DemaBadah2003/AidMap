@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { appInput } from '@/lib/app-config';
 
 export interface SendEmailContent {
   title?: string;
@@ -76,18 +77,20 @@ export async function sendEmail({
         </body>
       </html>`;
 
+  const input = appInput();
+
   const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 465,
+    host: input.smtpHost,
+    port: Number(input.smtpPort) || 465,
     secure: true, // true for port 465, false for other ports
     auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      user: input.smtpUser,
+      pass: input.smtpPass?.expose(),
     },
   });
 
   const mailOptions = {
-    from: `${process.env.SMTP_SENDER} <${process.env.SMTP_FROM}>`,
+    from: `${input.smtpSender} <${input.smtpFrom}>`,
     to,
     subject,
     text,

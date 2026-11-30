@@ -1,57 +1,60 @@
 import prisma from "@/lib/prisma";
 import { SystemSetting } from '@/app/models/system';
 
+type FilteredModel = {
+  where(...args: unknown[]): unknown;
+  first(...args: unknown[]): Promise<unknown | null>;
+};
+
 /**
  * Checks if a record is unique in a Prisma table.
- * @param table - Table name in Prisma schema.
+ * @param table - Model name in the contract (PascalCase, e.g. `User`).
  * @param fields - Fields to check for uniqueness.
  * @param exclude - Fields to exclude from the check.
  * @returns - `true` if unique, otherwise `false`.
  * @throws - Error if the table does not exist.
  */
-export async function isUnique<T extends keyof typeof prisma & string>(
-  table: T,
+export async function isUnique(
+  table: string,
   fields: Record<string, unknown>,
   exclude?: Record<string, unknown>,
 ): Promise<boolean> {
-  if (!(table in prisma)) {
+  const models = prisma.orm.public as unknown as Record<
+    string,
+    FilteredModel
+  >;
+  if (!(table in models)) {
     throw new Error(`Table '${table}' does not exist in Prisma Client.`);
   }
 
-  // Build the `where` clause
-  const whereClause: Record<string, unknown> = {
-    OR: Object.entries(fields).map(([key, value]) => ({ [key]: value })),
-  };
-
-  // Add the exclude clause if provided
+  // Build the `where` clauses: one chained `.where(...)` per field, and one
+  // per excluded field (negated), so every clause AND-composes.
+  let model: FilteredModel = models[table];
+  for (const [key, value] of Object.entries(fields)) {
+    model = model.where((row: Record<string, { eq(value: unknown): unknown }>) =>
+      row[key].eq(value),
+    ) as FilteredModel;
+  }
   if (exclude) {
-    whereClause['NOT'] = Object.entries(exclude).map(([key, value]) => ({
-      [key]: value,
-    }));
+    for (const [key, value] of Object.entries(exclude)) {
+      model = model.where(
+        (row: Record<string, { neq(value: unknown): unknown }>) =>
+          row[key].neq(value),
+      ) as FilteredModel;
+    }
   }
 
-  // Define a type for a Prisma model with a findFirst method.
-  type PrismaModel = {
-    findFirst(args: { where: unknown }): Promise<unknown | null>;
-  };
-
-  // Cast the dynamic model to that type.
-  const model = prisma[table as keyof typeof prisma] as unknown as PrismaModel;
-
-  // Now call findFirst.
-  const record = await model.findFirst({
-    where: whereClause,
-  });
+  const record = await model.first();
 
   return !record;
 }
 
 /**
- * Fetches the first record from the `setting` table.
+ * Fetches the first record from the `SystemSetting` table.
  * @returns - Settings with related `role` data or `null`.
  */
 export async function getSettings(): Promise<SystemSetting | null> {
-  const settings = await prisma.systemSetting.findFirst();
+  const settings = await prisma.orm.public.SystemSetting.first();
 
-  return settings;
+  return (settings as SystemSetting | null) ?? null;
 }

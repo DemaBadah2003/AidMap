@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
-import { PresenceStatus } from '@prisma/client';
+import { PresenceStatus } from '@/lib/enums';
 
 // دالة تنظيف البيانات المرسلة للفرونت
 function normalizeInstitution(ins: any) {

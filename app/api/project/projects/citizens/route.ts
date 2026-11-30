@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
-import { BeneficiaryPriority } from '@prisma/client'
+import { BeneficiaryPriority } from '@/lib/enums'
 import prisma from '@/lib/prisma'
 import { v4 as uuidv4 } from 'uuid' // تأكد من تثبيت مكتبة uuid
 

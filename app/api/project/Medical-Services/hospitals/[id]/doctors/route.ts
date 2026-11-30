@@ -4,10 +4,10 @@ import prisma from '@/lib/prisma'
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
-    const doctors = await prisma.doctor.findMany({
-      where: { hospitalId: id },
-      orderBy: { name: 'asc' }
-    })
+    const doctors = await prisma.orm.public.Doctor
+      .where({ hospitalId: id })
+      .orderBy((d) => d.name.asc())
+      .all()
     return NextResponse.json(doctors)
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 400 })
@@ -19,15 +19,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   try {
     const body = await req.json();
 
-    const doctor = await prisma.doctor.create({
-      data: {
-        name: body.name.trim(),
-        specialty: body.specialty,
-        phone: body.phone,
-        workSchedule: body.workSchedule,
-        hospitalId: id,
-        departmentId: body.departmentId || null,
-      },
+    const doctor = await prisma.orm.public.Doctor.create({
+      name: body.name.trim(),
+      specialty: body.specialty,
+      phone: body.phone,
+      workSchedule: body.workSchedule,
+      hospitalId: id,
+      departmentId: body.departmentId || null,
     });
     return NextResponse.json(doctor, { status: 201 });
   } catch (e: any) {
@@ -46,17 +44,16 @@ export async function PATCH(
 
     if (!body.id) return NextResponse.json({ error: 'ID is required' }, { status: 400 })
 
-    const updated = await prisma.doctor.update({
-      where: { id: body.id },
-      data: {
+    const updated = await prisma.orm.public.Doctor
+      .where({ id: body.id })
+      .update({
         name: body.name?.trim(),
         specialty: body.specialty,
         phone: body.phone,
         workSchedule: body.workSchedule,
         description: body.description || null,
         departmentId: body.departmentId || null,
-      },
-    })
+      })
 
     return NextResponse.json(updated)
   } catch (e) {

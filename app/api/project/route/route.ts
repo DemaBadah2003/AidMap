@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { appInput } from '@/lib/app-config'
 
 type RouterEngine = 'graphhopper' | 'osrm' | 'valhalla'
 type UiProfile = 'walking' | 'cycling' | 'driving'
 
-const OSRM_BASE = process.env.OSRM_BASE_URL || 'https://router.project-osrm.org'
-const GRAPHOPPER_API_KEY = process.env.GRAPHHOPPER_API_KEY || ''
-const VALHALLA_BASE = process.env.VALHALLA_BASE_URL || ''
+function osrmBase() {
+  return appInput().osrmBaseUrl || 'https://router.project-osrm.org'
+}
+function graphhopperApiKey() {
+  return appInput().graphhopperApiKey?.expose() || ''
+}
+function valhallaBase() {
+  return appInput().valhallaBaseUrl || ''
+}
 
 function parseNum(value: string | null) {
   const n = Number(value)
@@ -121,7 +128,7 @@ async function routeWithOsrm(
   const osrmProfile = mapProfileForOsrm(profile)
 
   const url =
-    `${OSRM_BASE}/route/v1/${osrmProfile}/` +
+    `${osrmBase()}/route/v1/${osrmProfile}/` +
     `${fromLng},${fromLat};${toLng},${toLat}` +
     `?overview=full&geometries=geojson&steps=false`
 
@@ -148,7 +155,7 @@ async function routeWithGraphhopper(
   toLat: number,
   profile: UiProfile
 ) {
-  if (!GRAPHOPPER_API_KEY) {
+  if (!graphhopperApiKey()) {
     throw new Error('GraphHopper API key is missing')
   }
 
@@ -161,7 +168,7 @@ async function routeWithGraphhopper(
     `&profile=${ghProfile}` +
     `&points_encoded=true` +
     `&locale=ar` +
-    `&key=${GRAPHOPPER_API_KEY}`
+    `&key=${graphhopperApiKey()}`
 
   const res = await fetch(url, { cache: 'no-store' })
   const data = await res.json()
@@ -187,13 +194,13 @@ async function routeWithValhalla(
   toLat: number,
   profile: UiProfile
 ) {
-  if (!VALHALLA_BASE) {
+  if (!valhallaBase()) {
     throw new Error('Valhalla base URL is missing')
   }
 
   const costing = mapProfileForValhalla(profile)
 
-  const res = await fetch(`${VALHALLA_BASE}/route`, {
+  const res = await fetch(`${valhallaBase()}/route`, {
     method: 'POST',
     cache: 'no-store',
     headers: { 'Content-Type': 'application/json' },

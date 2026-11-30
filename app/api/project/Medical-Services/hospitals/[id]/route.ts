@@ -11,22 +11,11 @@ export async function GET(
   try {
     const { id: hospitalId } = await params // 👈 نقوم بفكها كـ id ثم إعادة تسميتها لـ hospitalId لعدم تغيير باقي الاستعلام
 
-    const departments = await prisma.department.findMany({
-      where: {
-        hospitalId,
-      },
-      include: {
-        hospital: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-    })
+    const departments = await prisma.orm.public.Department
+      .where({ hospitalId })
+      .include('hospital', (h) => h.select('id', 'name'))
+      .orderBy((d) => d.createdAt.desc())
+      .all()
 
     const formatted = departments.map((d) => ({
       id: d.id,
@@ -69,9 +58,7 @@ export async function POST(
     }
 
     // التحقق من وجود المستشفى
-    const hospital = await prisma.hospital.findUnique({
-      where: { id: hospitalId },
-    })
+    const hospital = await prisma.orm.public.Hospital.first({ id: hospitalId })
 
     if (!hospital) {
       return NextResponse.json(
@@ -81,23 +68,15 @@ export async function POST(
     }
 
     // إنشاء القسم
-    const department = await prisma.department.create({
-      data: {
+    const department = await prisma.orm.public.Department
+      .include('hospital', (h) => h.select('id', 'name'))
+      .create({
         name: body.name.trim(),
         deptType: body.deptType.trim(),
         status: body.status?.trim() || 'يعمل بكفاءة',
         description: body.description?.trim() || null,
         hospitalId,
-      },
-      include: {
-        hospital: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
-    })
+      })
 
     return NextResponse.json(
       {
@@ -143,17 +122,14 @@ export async function PATCH(
     }
 
     // تحديث البيانات في قاعدة البيانات باستخدام Prisma
-    const updatedDepartment = await prisma.department.update({
-      where: {
-        id: id, // معرف القسم المراد تعديله
-      },
-      data: {
+    const updatedDepartment = await prisma.orm.public.Department
+      .where({ id })
+      .update({
         name: name ? name.trim() : undefined,
         deptType: deptType ? deptType.trim() : undefined,
         status: status ? status.trim() : undefined,
         description: description !== undefined ? description?.trim() : undefined,
-      },
-    })
+      })
 
     return NextResponse.json({
       success: true,

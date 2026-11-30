@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PlaceType, PlaceStatus } from '@prisma/client'
+import { PlaceType, PlaceStatus } from '@/lib/enums'
 import { randomUUID } from 'crypto'
 import prisma from '@/lib/prisma'
 

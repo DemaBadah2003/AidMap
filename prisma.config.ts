@@ -1,13 +1,19 @@
 import "dotenv/config";
-import { defineConfig } from "prisma/config";
+import { defineConfig as orm, prisma7Schema } from "@prisma/orm-postgres/config";
+import { defineConfig as composer } from "@prisma/composer/config";
+import { nextjsBuild } from "@prisma/composer/nextjs/control";
+import { prismaCloud, prismaState } from "@prisma/composer-prisma-cloud/control";
+import { definePrismaConfig } from "prisma/config";
 
-export default defineConfig({
-  schema: "./prisma/schema.prisma",
-  migrations: {
-    seed: "node ./prisma/seed.js",
-    path: "./prisma/migrations",
-  },
-  datasource: {
-    url: process.env.DATABASE_URL!,
-  },
+export default definePrismaConfig({
+  orm: orm({
+    contract: prisma7Schema("prisma/schema.prisma"),
+    output: "prisma/client",
+    db: { connection: process.env["DATABASE_URL"]! },
+  }),
+  composer: composer({
+    entry: "./module.mjs",
+    extensions: [prismaCloud(), nextjsBuild()],
+    state: prismaState(),
+  }),
 });

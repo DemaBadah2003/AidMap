@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { UserStatus, VerificationTokenPurpose } from '@prisma/client';
+import { UserStatus, VerificationTokenPurpose } from '@/lib/enums';
 
 export async function POST(req: NextRequest) {
   const body = await req.json();
@@ -10,12 +10,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Token is missing' }, { status: 400 });
   }
 
-  const verificationToken = await prisma.verificationToken.findFirst({
-    where: {
-      token,
-      purpose: VerificationTokenPurpose.EMAIL_VERIFY,
-    },
-  });
+  const verificationToken = await prisma.orm.public.VerificationToken
+    .where((t) => t.token.eq(token))
+    .where((t) => t.purpose.eq(VerificationTokenPurpose.EMAIL_VERIFY))
+    .first();
 
   if (!verificationToken || verificationToken.expires < new Date()) {
     return NextResponse.json(
@@ -25,21 +23,16 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    await prisma.$transaction(async (tx) => {
-      await tx.user.update({
-        where: { id: verificationToken.identifier },
-        data: {
-          status: UserStatus.ACTIVE,
-          emailVerifiedAt: new Date(),
-        },
+    await prisma.transaction(async (tx) => {
+      await tx.orm.public.User.where({ id: verificationToken.identifier }).update({
+        status: UserStatus.ACTIVE,
+        emailVerifiedAt: new Date(),
       });
 
-      await tx.verificationToken.deleteMany({
-        where: {
-          identifier: verificationToken.identifier,
-          purpose: VerificationTokenPurpose.EMAIL_VERIFY,
-        },
-      });
+      await tx.orm.public.VerificationToken
+        .where((t) => t.identifier.eq(verificationToken.identifier))
+        .where((t) => t.purpose.eq(VerificationTokenPurpose.EMAIL_VERIFY))
+        .deleteAll();
     });
 
     return NextResponse.json(

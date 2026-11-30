@@ -27,9 +27,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const existingUser = await prisma.user.findUnique({
-      where: { id: userId },
-    });
+    const existingUser = await prisma.orm.public.User.first({ id: userId });
 
     if (!existingUser) {
       return NextResponse.json(
@@ -40,9 +38,9 @@ export async function PUT(req: NextRequest) {
 
     // تحقق إذا الإيميل الجديد مستخدم من شخص آخر
     if (email !== existingUser.email) {
-      const emailUsed = await prisma.user.findUnique({
-        where: { email },
-      });
+      const emailUsed = await prisma.orm.public.User
+        .where((u) => u.email.eq(email))
+        .first();
 
       if (emailUsed) {
         return NextResponse.json(
@@ -72,20 +70,19 @@ export async function PUT(req: NextRequest) {
       updateData.password = await bcrypt.hash(password, 10);
     }
 
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: updateData,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        avatar: true,
-        language: true,
-        theme: true,
-        country: true,
-        timezone: true,
-      },
-    });
+    const updatedUser = await prisma.orm.public.User
+      .where({ id: userId })
+      .select(
+        'id',
+        'name',
+        'email',
+        'avatar',
+        'language',
+        'theme',
+        'country',
+        'timezone',
+      )
+      .update(updateData);
 
     return NextResponse.json(
       {

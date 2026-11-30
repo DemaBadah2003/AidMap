@@ -9,19 +9,11 @@ export async function GET(
   try {
     const { id } = await params
 
-    const services = await prisma.service.findMany({
-      where: {
-        department: {
-          hospitalId: id,
-        },
-      },
-      include: {
-        department: {
-          select: { name: true },
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-    })
+    const services = await prisma.orm.public.Service
+      .where((s) => s.department.hospitalId.eq(id))
+      .include('department', (d) => d.select('name'))
+      .orderBy((s) => s.createdAt.desc())
+      .all()
 
     const formatted = services.map(s => ({
       id: s.id,
@@ -55,12 +47,10 @@ export async function POST(
       )
     }
 
-    const department = await prisma.department.findFirst({
-      where: {
-        id: body.departmentId,
-        hospitalId: id,
-      },
-    })
+    const department = await prisma.orm.public.Department
+      .where((d) => d.id.eq(body.departmentId))
+      .where((d) => d.hospitalId.eq(id))
+      .first()
 
     if (!department) {
       return NextResponse.json(
@@ -69,19 +59,14 @@ export async function POST(
       )
     }
 
-    const service = await prisma.service.create({
-      data: {
+    const service = await prisma.orm.public.Service
+      .include('department', (d) => d.select('name'))
+      .create({
         name: body.name.trim(),
         price: Number(body.price),
         isAvailable: body.isAvailable ?? true,
         departmentId: body.departmentId,
-      },
-      include: {
-        department: {
-          select: { name: true },
-        },
-      },
-    })
+      })
 
     return NextResponse.json({
       id: service.id,
@@ -111,14 +96,10 @@ export async function PATCH(
       return NextResponse.json({ error: 'service id is required' }, { status: 400 })
     }
 
-    const existingService = await prisma.service.findFirst({
-      where: {
-        id: body.id,
-        department: {
-          hospitalId: id,
-        },
-      },
-    })
+    const existingService = await prisma.orm.public.Service
+      .where((s) => s.id.eq(body.id))
+      .where((s) => s.department.hospitalId.eq(id))
+      .first()
 
     if (!existingService) {
       return NextResponse.json(
@@ -127,20 +108,15 @@ export async function PATCH(
       )
     }
 
-    const updated = await prisma.service.update({
-      where: { id: body.id },
-      data: {
+    const updated = await prisma.orm.public.Service
+      .where({ id: body.id })
+      .include('department', (d) => d.select('name'))
+      .update({
         name: body.name?.trim(),
         price: body.price !== undefined ? Number(body.price) : undefined,
         isAvailable: body.isAvailable,
         departmentId: body.departmentId,
-      },
-      include: {
-        department: {
-          select: { name: true },
-        },
-      },
-    })
+      })
 
     return NextResponse.json({
       id: updated.id,

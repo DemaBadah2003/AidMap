@@ -1,13 +1,16 @@
 import { S3Client } from '@aws-sdk/client-s3';
+import { appInput } from './app-config';
 
 // Create a function to get the S3 client
 function getS3Client() {
+  const input = appInput();
+
   // Check for required environment variables
   const config = {
-    region: process.env.STORAGE_REGION || 'ams3',
-    accessKeyId: process.env.STORAGE_ACCESS_KEY_ID,
-    secretAccessKey: process.env.STORAGE_SECRET_ACCESS_KEY,
-    endpoint: process.env.STORAGE_ENDPOINT,
+    region: input.storageRegion || 'ams3',
+    accessKeyId: input.storageAccessKeyId?.expose(),
+    secretAccessKey: input.storageSecretAccessKey?.expose(),
+    endpoint: input.storageEndpoint,
   };
 
   // Log configuration (without sensitive data)

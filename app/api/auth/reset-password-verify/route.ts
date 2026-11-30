@@ -14,11 +14,9 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const verificationToken = await prisma.verificationToken.findFirst({
-      where: {
-        token,
-      },
-    });
+    const verificationToken = await prisma.orm.public.VerificationToken
+      .where((t) => t.token.eq(token))
+      .first();
 
     const valid = !!(
       verificationToken && verificationToken.expires >= new Date()

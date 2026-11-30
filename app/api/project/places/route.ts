@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { PlaceType, PlaceStatus, Prisma } from '@prisma/client'
+import { PlaceType, PlaceStatus } from '@/lib/enums'
 import prisma from '@/lib/prisma'
 import { requireAdminApi } from '@/lib/api/auth'
 
@@ -82,7 +82,7 @@ export async function GET(req: NextRequest) {
 
     // 1. Place table
     if (!typeParam || typeParam === 'shelter' || typeParam === 'hospital' || typeParam === 'water' || typeParam === 'food') {
-      const where: Prisma.PlaceWhereInput = { isActive: true, isTrashed: false }
+      const where: Record<string, unknown> = { isActive: true, isTrashed: false }
       if (typeParam && isValidFrontPlaceType(typeParam)) {
         where.type = mapFrontTypeToPrismaType(typeParam)
       }

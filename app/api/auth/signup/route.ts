@@ -5,7 +5,7 @@ import {
   getSignupSchema,
   SignupSchemaType,
 } from '@/app/(auth)/forms/signup-schema';
-import { UserStatus } from '@prisma/client';
+import { UserStatus } from '@/lib/enums';
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,7 +27,9 @@ export async function POST(req: NextRequest) {
     const { email, password, name }: SignupSchemaType = result.data;
     console.log('✅ [SIGNUP] Validation passed');
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await prisma.orm.public.User
+      .where((u) => u.email.eq(email))
+      .first();
 
     if (existingUser) {
       return NextResponse.json(
@@ -38,9 +40,9 @@ export async function POST(req: NextRequest) {
 
     // Get default role
     console.log('🔍 [SIGNUP] Looking for default role');
-    const defaultRole = await prisma.userRole.findFirst({
-      where: { isDefault: true },
-    });
+    const defaultRole = await prisma.orm.public.UserRole
+      .where((r) => r.isDefault.eq(true))
+      .first();
 
     if (!defaultRole) {
       console.error('❌ [SIGNUP] NO DEFAULT ROLE FOUND IN DATABASE!');
@@ -56,15 +58,13 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await bcrypt.hash(password, 10);
     console.log('✅ [SIGNUP] Password hashed');
 
-    await prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        name,
-        status: UserStatus.ACTIVE,
-        emailVerifiedAt: new Date(),
-        roleId: defaultRole.id,
-      },
+    await prisma.orm.public.User.create({
+      email,
+      password: hashedPassword,
+      name,
+      status: UserStatus.ACTIVE,
+      emailVerifiedAt: new Date(),
+      roleId: defaultRole.id,
     });
 
     // ✅ SUCCESS - NO EMAIL SENDING FOR NOW

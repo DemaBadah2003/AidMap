@@ -10,11 +10,11 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const departments = await prisma.department.findMany({
-      where: { hospitalId },
-      select: { id: true, name: true },
-      orderBy: { name: 'asc' },
-    })
+    const departments = await prisma.orm.public.Department
+      .where({ hospitalId })
+      .select('id', 'name')
+      .orderBy((d) => d.name.asc())
+      .all()
     return NextResponse.json(departments)
   } catch {
     return NextResponse.json({ error: 'Failed to fetch departments' }, { status: 500 })

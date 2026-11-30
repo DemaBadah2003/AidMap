@@ -13,11 +13,11 @@ function parseNullableValue(value: any) {
 export async function GET() {
   try {
     const [hospitals, allDoctors] = await Promise.all([
-      prisma.hospital.findMany({
-        include: { doctors: true },
-        orderBy: { createdAt: 'desc' },
-      }),
-      prisma.doctor.findMany()
+      prisma.orm.public.Hospital
+        .include('doctors')
+        .orderBy((h) => h.createdAt.desc())
+        .all(),
+      prisma.orm.public.Doctor.all()
     ]);
 
     const formattedHospitals = hospitals.map(h => ({
@@ -41,26 +41,28 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    const address = await prisma.address.create({
-      data: {
-        title: body.hospitalName || 'مستشفى',
-        region: regionMap[body.region] || 'NORTH',
-        description: body.location || '',
-      }
+    const address = await prisma.orm.public.Address.create({
+      title: body.hospitalName || 'مستشفى',
+      region: regionMap[body.region] || 'NORTH',
+      description: body.location || '',
     });
 
-    const newHospital = await prisma.hospital.create({
-      data: {
-        name: body.hospitalName,
-        type: typeMap[body.hospitalType] || 'GOVERNMENT',
-        region: regionMap[body.region] || 'NORTH',
-        phone: body.phone,
-        latitude: parseNullableValue(body.latitude),
-        longitude: parseNullableValue(body.longitude),
-        addressId: address.id,
-        doctors: body.doctorId ? { connect: { id: body.doctorId } } : undefined
-      }
+    const newHospital = await prisma.orm.public.Hospital.create({
+      name: body.hospitalName,
+      type: typeMap[body.hospitalType] || 'GOVERNMENT',
+      region: regionMap[body.region] || 'NORTH',
+      phone: body.phone,
+      latitude: parseNullableValue(body.latitude),
+      longitude: parseNullableValue(body.longitude),
+      addressId: address.id,
     });
+
+    if (body.doctorId) {
+      await prisma.orm.public.Doctor
+        .where({ id: body.doctorId })
+        .update({ hospitalId: newHospital.id });
+    }
+
     return NextResponse.json(newHospital, { status: 201 });
   } catch (error) {
     console.error('POST /hospitals error:', error);
@@ -74,21 +76,26 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const { id, hospitalName, hospitalType, region, phone, doctorId } = body;
 
-    const updated = await prisma.hospital.update({
-      where: { id },
-      data: {
+    const updated = await prisma.orm.public.Hospital
+      .where({ id })
+      .update({
         name: hospitalName,
         type: typeMap[hospitalType],
         region: regionMap[region],
         phone: phone,
         latitude: parseNullableValue(body.latitude),
         longitude: parseNullableValue(body.longitude),
-        // تحديث الطبيب إذا تم إرسال ID جديد
-        doctors: doctorId ? {
-          set: [{ id: doctorId }] // استبدال الأطباء القدامى بالطبيب الجديد
-        } : undefined
-      }
-    });
+      });
+
+    // تحديث الطبيب إذا تم إرسال ID جديد: استبدال الأطباق القدامى بالطبيب الجديد
+    if (doctorId) {
+      await prisma.orm.public.Doctor
+        .where({ hospitalId: id })
+        .updateAll({ hospitalId: null });
+      await prisma.orm.public.Doctor
+        .where({ id: doctorId })
+        .update({ hospitalId: id });
+    }
 
     return NextResponse.json(updated);
   } catch (error) {

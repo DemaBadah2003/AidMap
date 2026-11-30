@@ -16,21 +16,20 @@ export async function GET() {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        avatar: true,
-        language: true,
-        theme: true,
-        country: true,
-        timezone: true,
-        status: true,
-        createdAt: true,
-      },
-    });
+    const user = await prisma.orm.public.User
+      .select(
+        'id',
+        'name',
+        'email',
+        'avatar',
+        'language',
+        'theme',
+        'country',
+        'timezone',
+        'status',
+        'createdAt',
+      )
+      .first({ id: userId });
 
     if (!user) {
       return NextResponse.json(

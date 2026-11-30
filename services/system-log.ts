@@ -1,4 +1,3 @@
-import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 
 export interface SystemLogProps {
@@ -11,6 +10,10 @@ export interface SystemLogProps {
   meta?: string;
 }
 
+type Orm = typeof prisma.orm;
+/** A Prisma 8 transaction context, or nothing for the plain client. */
+type QueryRunner = { orm: Orm };
+
 export async function systemLog(
   {
     event,
@@ -21,21 +24,19 @@ export async function systemLog(
     ipAddress,
     meta,
   }: SystemLogProps,
-  tx?: Prisma.TransactionClient,
+  tx?: QueryRunner,
 ) {
   try {
-    const connection = tx ?? prisma;
+    const orm: Orm = tx?.orm ?? prisma.orm;
 
-    await connection.systemLog.create({
-      data: {
-        event,
-        userId,
-        entityId,
-        entityType,
-        description,
-        ipAddress,
-        meta,
-      },
+    await orm.public.SystemLog.create({
+      event,
+      userId,
+      entityId,
+      entityType,
+      description,
+      ipAddress,
+      meta,
     });
   } catch (error) {
     console.error('[LOG] Failed to log activity:', error);

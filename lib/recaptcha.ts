@@ -1,4 +1,5 @@
 import { apiFetch } from './api';
+import { appInput } from './app-config';
 
 interface ReCaptchaVerifyResponse {
   success: boolean;
@@ -9,7 +10,8 @@ interface ReCaptchaVerifyResponse {
 
 export async function verifyRecaptchaToken(token: string): Promise<boolean> {
   try {
-    const secretKey = process.env.RECAPTCHA_SECRET_KEY;
+    const secretBox = appInput().recaptchaSecretKey;
+    const secretKey = secretBox?.expose();
 
     if (!secretKey) {
       console.error('RECAPTCHA_SECRET_KEY is not set');

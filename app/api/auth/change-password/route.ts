@@ -22,12 +22,9 @@ export async function POST(req: NextRequest) {
 
     const { token, newPassword }: ChangePasswordApiSchemaType = parsedData.data;
 
-    // Validate the token
-    const verificationToken = await prisma.verificationToken.findFirst({
-      where: {
-        token,
-      },
-    });
+    const verificationToken = await prisma.orm.public.VerificationToken
+      .where((t) => t.token.eq(token))
+      .first();
 
     if (!verificationToken || verificationToken.expires < new Date()) {
       return NextResponse.json(
@@ -37,13 +34,13 @@ export async function POST(req: NextRequest) {
     }
 
     // Fetch the user using the identifier
-    const user = await prisma.user.findUnique({
-      where: { id: verificationToken.identifier },
+    const user = await prisma.orm.public.User.first({
+      id: verificationToken.identifier,
     });
 
     if (!user) {
       return NextResponse.json(
-        { message: 'User not found.' }, 
+        { message: 'User not found.' },
         { status: 404 });
     }
 
@@ -51,17 +48,14 @@ export async function POST(req: NextRequest) {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
     // Update the user's password
-    await prisma.user.update({
-      where: { id: verificationToken.identifier },
-      data: { password: hashedPassword },
-    });
+    await prisma.orm.public.User
+      .where({ id: verificationToken.identifier })
+      .update({ password: hashedPassword });
 
     // Delete the used verification token
-    await prisma.verificationToken.deleteMany({
-      where: {
-        token,
-      },
-    });
+    await prisma.orm.public.VerificationToken
+      .where((t) => t.token.eq(token))
+      .deleteAll();
 
     // Send the email notification
     await sendEmail({

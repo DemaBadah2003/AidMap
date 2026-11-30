@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { verifyRecaptchaToken } from '@/lib/recaptcha';
+import { appInput } from '@/lib/app-config';
 import { sendEmail } from '@/services/send-email';
 
 export async function POST(req: NextRequest) {
@@ -26,9 +27,9 @@ export async function POST(req: NextRequest) {
 
     const { email } = await req.json();
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-    });
+    const user = await prisma.orm.public.User
+      .where((u) => u.email.eq(email))
+      .first();
 
     if (!user) {
       return NextResponse.json(
@@ -42,21 +43,17 @@ export async function POST(req: NextRequest) {
 
     const token = crypto.randomBytes(32).toString('hex');
 
-    await prisma.verificationToken.deleteMany({
-      where: {
-        identifier: user.id,
-      },
+    await prisma.orm.public.VerificationToken
+      .where((t) => t.identifier.eq(user.id))
+      .deleteAll();
+
+    await prisma.orm.public.VerificationToken.create({
+      identifier: user.id,
+      token,
+      expires: new Date(Date.now() + 60 * 60 * 1000),
     });
 
-    await prisma.verificationToken.create({
-      data: {
-        identifier: user.id,
-        token,
-        expires: new Date(Date.now() + 60 * 60 * 1000),
-      },
-    });
-
-    const resetUrl = `${process.env.NEXTAUTH_URL}/change-password?token=${token}`;
+    const resetUrl = `${appInput().nextAuthUrl}/change-password?token=${token}`;
 
     await sendEmail({
       to: email,

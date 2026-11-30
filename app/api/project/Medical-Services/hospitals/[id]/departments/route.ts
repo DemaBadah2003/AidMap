@@ -10,11 +10,11 @@ export async function GET(
 ) {
   try {
     const { id } = await context.params;
-    const departments = await prisma.department.findMany({
-      where: { hospitalId: id },
-      include: { hospital: { select: { id: true, name: true } } },
-      orderBy: { createdAt: 'desc' },
-    })
+    const departments = await prisma.orm.public.Department
+      .where({ hospitalId: id })
+      .include('hospital', (h) => h.select('id', 'name'))
+      .orderBy((d) => d.createdAt.desc())
+      .all()
 
     const formatted = departments.map((d) => ({
       id: d.id,
@@ -49,14 +49,12 @@ export async function POST(
       return NextResponse.json({ error: 'name and deptType are required' }, { status: 400 })
     }
 
-    const department = await prisma.department.create({
-      data: {
-        name: body.name.trim(),
-        deptType: body.deptType.trim(),
-        status: body.status || 'يعمل بكفاءة',
-        description: body.description?.trim() || null,
-        hospitalId: id,
-      },
+    const department = await prisma.orm.public.Department.create({
+      name: body.name.trim(),
+      deptType: body.deptType.trim(),
+      status: body.status || 'يعمل بكفاءة',
+      description: body.description?.trim() || null,
+      hospitalId: id,
     })
 
     return NextResponse.json(department, { status: 201 })
@@ -78,15 +76,14 @@ export async function PATCH(
     const body = await request.json();
     const { id, name, deptType, status, description } = body;
 
-    const updatedDepartment = await prisma.department.update({
-      where: { id: id },
-      data: {
+    const updatedDepartment = await prisma.orm.public.Department
+      .where({ id })
+      .update({
         name,
         deptType,
         status,
         description
-      },
-    });
+      });
 
     return NextResponse.json(updatedDepartment);
   } catch (error) {
@@ -111,9 +108,9 @@ export async function DELETE(
       return NextResponse.json({ error: 'Department ID is required' }, { status: 400 })
     }
 
-    await prisma.department.delete({
-      where: { id: deptId },
-    })
+    await prisma.orm.public.Department
+      .where({ id: deptId })
+      .delete()
 
     return NextResponse.json({ success: true, message: 'Deleted successfully' })
   } catch (e) {

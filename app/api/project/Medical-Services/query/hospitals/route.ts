@@ -8,11 +8,13 @@ export async function GET(req: NextRequest) {
   const region = searchParams.get('region')
 
   try {
-    const hospitals = await prisma.hospital.findMany({
-      where: region && VALID_REGIONS.includes(region as any) ? { region: region as any } : undefined,
-      select: { id: true, name: true, region: true, phone: true },
-      orderBy: { name: 'asc' },
-    })
+    let q = prisma.orm.public.Hospital
+      .select('id', 'name', 'region', 'phone')
+      .orderBy((h) => h.name.asc())
+    if (region && VALID_REGIONS.includes(region as any)) {
+      q = q.where((h) => h.region.eq(region))
+    }
+    const hospitals = await q.all()
     return NextResponse.json(hospitals)
   } catch (e) {
     console.error('GET /query/hospitals error:', e)

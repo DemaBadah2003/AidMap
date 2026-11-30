@@ -33,9 +33,9 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: session.user.email },
-    });
+    const user = await prisma.orm.public.User
+      .where((u) => u.email.eq(session.user.email))
+      .first();
 
     if (!user || !user.password) {
       return NextResponse.json(
@@ -67,10 +67,9 @@ export async function PUT(req: NextRequest) {
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-    await prisma.user.update({
-      where: { email: session.user.email },
-      data: { password: hashedPassword },
-    });
+    await prisma.orm.public.User
+      .where((u) => u.email.eq(session.user.email))
+      .update({ password: hashedPassword });
 
     return NextResponse.json(
       { message: 'Password changed successfully.' },

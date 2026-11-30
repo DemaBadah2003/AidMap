@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { DistributeAidFormStatus } from '@prisma/client'
+import { DistributeAidFormStatus } from '@/lib/enums'
 import prisma from '@/lib/prisma'
 import { requireStaffApi } from '@/lib/api/auth'
 

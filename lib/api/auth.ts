@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { getToken } from 'next-auth/jwt';
 import authOptions from '@/app/api/auth/[...nextauth]/auth-options';
+import { appInput } from '@/lib/app-config';
 import { forbidden, unauthorized } from '@/lib/api/response';
 
 /** Role derived only from JWT — never from client cookies. */
@@ -32,7 +33,7 @@ export async function getAuthFromRequest(
 ): Promise<AuthContext | null> {
   const token = await getToken({
     req,
-    secret: process.env.NEXTAUTH_SECRET,
+    secret: appInput().nextAuthSecret.expose(),
   });
 
   if (!token?.sub) return null;
