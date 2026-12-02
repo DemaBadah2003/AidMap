@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { randomUUID } from 'crypto'
 import { Prisma } from '@prisma/client'
 import prisma from '@/lib/prisma'
 import { requireAdminApi, requireStaffApi } from '@/lib/api/auth'
 
-type CreateBeneficiaryBody = {
+type CreateCitizenBody = {
   name?: unknown
   phone?: unknown
   numberOfFamily?: unknown
   campId?: unknown
-  role?: unknown
 }
 
 const ARABIC_NAME_REGEX = /^[\u0600-\u06FF\s]+$/
@@ -56,16 +56,16 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url)
     const campId = searchParams.get('campId')
 
-    const where: Prisma.BeneficiaryWhereInput = {}
+    const where: Prisma.CitizensWhereInput = {}
 
     if (campId) {
       where.campId = campId
     }
 
-    const beneficiaries = await prisma.beneficiary.findMany({
+    const citizens = await prisma.citizens.findMany({
       where,
       include: {
-        camp: true,
+        Camps: true,
       },
       orderBy: {
         createdAt: 'desc',
@@ -75,19 +75,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        count: beneficiaries.length,
-        data: beneficiaries,
+        count: citizens.length,
+        data: citizens,
       },
       { status: 200 }
     )
   } catch (error) {
-    console.error('GET /api/project/admins/adminBeneficiary error:', error)
+    console.error('GET /api/project/users/registerBeneficiary error:', error)
 
     return NextResponse.json(
       {
         success: false,
         message: 'فشل في جلب المستفيدين',
-        error: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 }
     )
@@ -101,7 +100,7 @@ export async function POST(req: NextRequest) {
       return unauthorized
     }
 
-    const body = (await req.json()) as CreateBeneficiaryBody
+    const body = (await req.json()) as CreateCitizenBody
     const { name, phone, numberOfFamily, campId } = body
 
     if (typeof name !== 'string') {
@@ -226,13 +225,11 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const existingBeneficiary = await prisma.beneficiary.findFirst({
-      where: {
-        phone,
-      },
+    const existingCitizen = await prisma.citizens.findFirst({
+      where: { phone },
     })
 
-    if (existingBeneficiary) {
+    if (existingCitizen) {
       return NextResponse.json(
         { success: false, message: 'رقم الهاتف مسجل مسبقًا' },
         { status: 409 }
@@ -244,16 +241,9 @@ export async function POST(req: NextRequest) {
     if (parsedCampName) {
       const existingCamp = await prisma.camps.findFirst({
         where: {
-          OR: [
-            { name: parsedCampName },
-            { area: parsedCampName },
-          ],
+          OR: [{ name: parsedCampName }, { area: parsedCampName }],
         },
-        select: {
-          id: true,
-          name: true,
-          area: true,
-        },
+        select: { id: true },
       })
 
       if (existingCamp) {
@@ -261,15 +251,17 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const newBeneficiary = await prisma.beneficiary.create({
+    const newCitizen = await prisma.citizens.create({
       data: {
+        id: randomUUID(),
         name: normalizedName,
         phone,
         numberOfFamily: parsedNumberOfFamily,
         campId: resolvedCampId,
+        updatedAt: new Date(),
       },
       include: {
-        camp: true,
+        Camps: true,
       },
     })
 
@@ -277,18 +269,17 @@ export async function POST(req: NextRequest) {
       {
         success: true,
         message: 'تمت إضافة المستفيد بنجاح',
-        data: newBeneficiary,
+        data: newCitizen,
       },
       { status: 201 }
     )
   } catch (error) {
-    console.error('POST /api/project/admins/adminBeneficiary error:', error)
+    console.error('POST /api/project/users/registerBeneficiary error:', error)
 
     return NextResponse.json(
       {
         success: false,
         message: 'فشل في إضافة المستفيد',
-        error: error instanceof Error ? error.message : 'Unknown error',
       },
       { status: 500 }
     )
