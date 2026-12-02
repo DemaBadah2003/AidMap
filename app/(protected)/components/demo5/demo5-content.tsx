@@ -1,5 +1,4 @@
 import { Faq } from '@/partials/common/faq';
-import { Teams } from '../demo1';
 import { Options } from './components';
 
 export function Demo5Content() {
@@ -19,7 +18,6 @@ export function Demo5Content() {
       </div>
 
       <div className="grid lg:grid-cols-1 gap-5 lg:gap-7.5 items-stretch">
-        <Teams />
         <Faq />
       </div>
     </div>
