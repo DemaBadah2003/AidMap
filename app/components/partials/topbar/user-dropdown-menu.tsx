@@ -2,12 +2,7 @@
 
 import { ReactNode } from 'react';
 import Link from 'next/link';
-import {
-  Lock,
-  Pencil,
-  UserCircle,
-  LogOut,
-} from 'lucide-react';
+import { Lock, LogOut, Pencil, UserCircle } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 import { Badge } from '@/components/ui/badge';
 import {

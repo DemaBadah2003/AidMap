@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
  * apiFetch - universal fetch for dev/prod that prefixes API calls with the correct base URL
  *
  * Usage:
- *   apiFetch('/users', { method: 'GET' })
+ *   apiFetch('/api/users', { method: 'GET' })
  *   apiFetch('https://external.com/endpoint') // untouched
  */
 export async function apiFetch(
@@ -12,19 +12,12 @@ export async function apiFetch(
   init?: RequestInit,
 ): Promise<Response> {
   let url = input;
-  console.log('API Fetch called with URL:', url);
-  // If input is a string and is a relative API path, prefix with base URL
-  if (typeof input === 'string') {
-    if (input.startsWith('/api/')) {
-      console.log('Prefixing API URL with base path');
-      // Remove leading slash to avoid double slashes
-      url =
-        process.env.NEXT_PUBLIC_BASE_PATH +
-        (input.startsWith('/') ? input : '/' + input);
-        console.log('Full API URL:', url);
-    }
+
+  // If input is a string and is a relative API path, prefix with base path
+  if (typeof input === 'string' && input.startsWith('/api/')) {
+    const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+    url = basePath + input;
   }
-  // If input is a Request object, you could extend logic here if needed
 
   return fetch(url as RequestInfo, init);
 }

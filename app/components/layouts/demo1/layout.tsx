@@ -9,7 +9,13 @@ import { Sidebar } from './components/sidebar';
 // استيراد الحاوية للتحكم في العرض
 import { Container } from '@/components/common/container';
 
-export function Demo1Layout({ children }: { children: ReactNode }) {
+export function Demo1Layout({
+  children,
+  showHeaderBrand = false,
+}: {
+  children: ReactNode;
+  showHeaderBrand?: boolean;
+}) {
   const isMobile = useIsMobile();
   const { settings, setOption } = useSettings();
 
@@ -56,7 +62,7 @@ export function Demo1Layout({ children }: { children: ReactNode }) {
       {!isMobile && <Sidebar />}
 
       <div className="wrapper flex grow flex-col">
-        <Header />
+        <Header showBrand={showHeaderBrand} />
 
         <main className="grow pt-5" role="content">
           {/* التعديل الجوهري هنا: 

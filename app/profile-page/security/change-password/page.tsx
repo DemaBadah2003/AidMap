@@ -3,14 +3,30 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Eye, EyeOff } from 'lucide-react';
+import { toast } from 'sonner';
+
+const PASSWORD_ERROR_MESSAGE = 'كلمة المرور غير صحيحة.';
 
 export default function ChangePasswordPage() {
   const router = useRouter();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
   });
+  const [visiblePasswords, setVisiblePasswords] = useState({
+    currentPassword: false,
+    newPassword: false,
+    confirmPassword: false,
+  });
+
+  const togglePasswordVisibility = (
+    field: keyof typeof visiblePasswords,
+  ) => {
+    setVisiblePasswords((prev) => ({ ...prev, [field]: !prev[field] }));
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -25,20 +41,21 @@ export default function ChangePasswordPage() {
     e.preventDefault();
 
     if (!formData.currentPassword || !formData.newPassword || !formData.confirmPassword) {
-      alert('الرجاء ملء جميع الحقول المطلوبة.');
+      toast.error(PASSWORD_ERROR_MESSAGE);
       return;
     }
 
     if (formData.newPassword !== formData.confirmPassword) {
-      alert('كلمة المرور الجديدة وتأكيدها غير متطابقتين.');
+      toast.error(PASSWORD_ERROR_MESSAGE);
       return;
     }
 
     if (formData.newPassword.length < 6) {
-      alert('يجب أن تكون كلمة المرور الجديدة 6 أحرف على الأقل.');
+      toast.error(PASSWORD_ERROR_MESSAGE);
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const res = await fetch('/api/profile-page/change-password', {
         method: 'PUT',
@@ -51,14 +68,16 @@ export default function ChangePasswordPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.message || 'فشل تحديث كلمة المرور.');
+        throw new Error(data.message || PASSWORD_ERROR_MESSAGE);
       }
 
-      alert('تم تحديث كلمة المرور بنجاح.');
+      toast.success('تم تغيير كلمة السر بنجاح.');
       router.push('/profile-page');
-    } catch (error: any) {
+    } catch (error) {
       console.error(error);
-      alert(error.message || 'حدث خطأ أثناء تغيير كلمة المرور.');
+      toast.error(PASSWORD_ERROR_MESSAGE);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -89,14 +108,32 @@ export default function ChangePasswordPage() {
               <label className="text-muted-foreground">
                 كلمة المرور الحالية
               </label>
-              <input
-                type="password"
-                name="currentPassword"
-                value={formData.currentPassword}
-                onChange={handleChange}
-                placeholder="أدخل كلمة المرور الحالية"
-                className="h-9 rounded-md border px-3 text-sm outline-none focus:ring-2 focus:ring-primary text-right"
-              />
+              <div className="relative">
+                <input
+                  type={visiblePasswords.currentPassword ? 'text' : 'password'}
+                  name="currentPassword"
+                  value={formData.currentPassword}
+                  onChange={handleChange}
+                  placeholder="أدخل كلمة المرور الحالية"
+                  className="h-9 w-full rounded-md border px-3 pl-10 text-sm outline-none focus:ring-2 focus:ring-primary text-right"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility('currentPassword')}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={
+                    visiblePasswords.currentPassword
+                      ? 'إخفاء كلمة المرور الحالية'
+                      : 'إظهار كلمة المرور الحالية'
+                  }
+                >
+                  {visiblePasswords.currentPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* كلمة المرور الجديدة */}
@@ -104,14 +141,32 @@ export default function ChangePasswordPage() {
               <label className="text-muted-foreground">
                 كلمة المرور الجديدة
               </label>
-              <input
-                type="password"
-                name="newPassword"
-                value={formData.newPassword}
-                onChange={handleChange}
-                placeholder="أدخل كلمة المرور الجديدة"
-                className="h-9 rounded-md border px-3 text-sm outline-none focus:ring-2 focus:ring-primary text-right"
-              />
+              <div className="relative">
+                <input
+                  type={visiblePasswords.newPassword ? 'text' : 'password'}
+                  name="newPassword"
+                  value={formData.newPassword}
+                  onChange={handleChange}
+                  placeholder="أدخل كلمة المرور الجديدة"
+                  className="h-9 w-full rounded-md border px-3 pl-10 text-sm outline-none focus:ring-2 focus:ring-primary text-right"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility('newPassword')}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={
+                    visiblePasswords.newPassword
+                      ? 'إخفاء كلمة المرور الجديدة'
+                      : 'إظهار كلمة المرور الجديدة'
+                  }
+                >
+                  {visiblePasswords.newPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* تأكيد كلمة المرور */}
@@ -119,14 +174,34 @@ export default function ChangePasswordPage() {
               <label className="text-muted-foreground">
                 تأكيد كلمة المرور الجديدة
               </label>
-              <input
-                type="password"
-                name="confirmPassword"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                placeholder="تأكيد كلمة المرور الجديدة"
-                className="h-9 rounded-md border px-3 text-sm outline-none focus:ring-2 focus:ring-primary text-right"
-              />
+              <div className="relative">
+                <input
+                  type={
+                    visiblePasswords.confirmPassword ? 'text' : 'password'
+                  }
+                  name="confirmPassword"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  placeholder="تأكيد كلمة المرور الجديدة"
+                  className="h-9 w-full rounded-md border px-3 pl-10 text-sm outline-none focus:ring-2 focus:ring-primary text-right"
+                />
+                <button
+                  type="button"
+                  onClick={() => togglePasswordVisibility('confirmPassword')}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  aria-label={
+                    visiblePasswords.confirmPassword
+                      ? 'إخفاء تأكيد كلمة المرور'
+                      : 'إظهار تأكيد كلمة المرور'
+                  }
+                >
+                  {visiblePasswords.confirmPassword ? (
+                    <EyeOff className="size-4" />
+                  ) : (
+                    <Eye className="size-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* الأزرار */}
@@ -140,9 +215,10 @@ export default function ChangePasswordPage() {
 
               <button
                 type="submit"
+                disabled={isSubmitting}
                 className="h-9 rounded-md bg-primary px-4 text-xs font-medium text-white hover:opacity-90 flex items-center justify-center"
               >
-                حفظ التغييرات
+                {isSubmitting ? 'جارٍ التحديث...' : 'حفظ التغييرات'}
               </button>
             </div>
           </div>

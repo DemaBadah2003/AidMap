@@ -7,22 +7,25 @@ import {
 } from '@/app/(auth)/forms/signup-schema';
 import { UserStatus } from '@prisma/client';
 
+// ⚠️ لازم يطابق قيمة عمود slug لدور "مواطن" في جدول UserRole بالضبط
+const DEFAULT_ROLE_SLUG = 'citizen';
+
 export async function POST(req: NextRequest) {
   try {
     console.log('📝 [SIGNUP] Request started');
-    
+
     const body = await req.json();
     console.log('📝 [SIGNUP] Body received:', { email: body.email, name: body.name });
-    
+
     const result = getSignupSchema().safeParse(body);
-   if (!result.success) {
-  const { fieldErrors } = result.error.flatten();
-  console.warn('⚠️ [SIGNUP] Validation failed:', fieldErrors);
-  return NextResponse.json(
-    { message: 'البيانات غير صالحة.', fieldErrors },
-    { status: 400 },
-  );
-}
+    if (!result.success) {
+      const { fieldErrors } = result.error.flatten();
+      console.warn('⚠️ [SIGNUP] Validation failed:', fieldErrors);
+      return NextResponse.json(
+        { message: 'البيانات غير صالحة.', fieldErrors },
+        { status: 400 },
+      );
+    }
 
     const { email, password, name }: SignupSchemaType = result.data;
     console.log('✅ [SIGNUP] Validation passed');
@@ -32,21 +35,21 @@ export async function POST(req: NextRequest) {
     if (existingUser) {
       return NextResponse.json(
         { message: 'البريد الإلكتروني مسجّل بالفعل.' },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
-    // Get default role
-    console.log('🔍 [SIGNUP] Looking for default role');
-    const defaultRole = await prisma.userRole.findFirst({
-      where: { isDefault: true },
+    // Get default role (by slug, no dependency on isDefault)
+    console.log('🔍 [SIGNUP] Looking for default role:', DEFAULT_ROLE_SLUG);
+    const defaultRole = await prisma.userRole.findUnique({
+      where: { slug: DEFAULT_ROLE_SLUG },
     });
 
     if (!defaultRole) {
-      console.error('❌ [SIGNUP] NO DEFAULT ROLE FOUND IN DATABASE!');
+      console.error(`❌ [SIGNUP] Role with slug "${DEFAULT_ROLE_SLUG}" not found in database!`);
       return NextResponse.json(
         { message: 'Server setup error: No default role. Contact admin.' },
-        { status: 500 }
+        { status: 500 },
       );
     }
     console.log('✅ [SIGNUP] Default role found:', defaultRole.id);
@@ -69,22 +72,21 @@ export async function POST(req: NextRequest) {
 
     // ✅ SUCCESS - NO EMAIL SENDING FOR NOW
     console.log('✅ [SIGNUP] User registered successfully (email step skipped for testing)');
-    
+
     return NextResponse.json(
       { message: 'تم التسجيل بنجاح. يمكنك تسجيل الدخول الآن.' },
       { status: 200 },
     );
-
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
     console.error('❌ [SIGNUP] CRITICAL ERROR:', errorMessage, error);
-    
+
     return NextResponse.json(
       {
         message: 'حدث خطأ أثناء التسجيل.',
         error: errorMessage, // Remove in production
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
