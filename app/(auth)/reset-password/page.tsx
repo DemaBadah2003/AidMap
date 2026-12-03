@@ -3,7 +3,7 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, Check } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, LoaderCircleIcon } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { apiFetch } from '@/lib/api';
@@ -18,17 +18,16 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { LoaderCircleIcon } from 'lucide-react';
-import { RecaptchaPopover } from '@/components/common/recaptcha-popover';
 
 export default function Page() {
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
-  const [showRecaptcha, setShowRecaptcha] = useState(false);
 
   const formSchema = z.object({
-    email: z.string().email({ message: 'Please enter a valid email address.' }),
+    email: z
+      .string()
+      .email({ message: 'الرجاء إدخال عنوان بريد إلكتروني صحيح.' }),
   });
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -43,41 +42,37 @@ export default function Page() {
     const result = await form.trigger();
     if (!result) return;
 
-    setShowRecaptcha(true);
-  };
-
-  const handleVerifiedSubmit = async (token: string) => {
     try {
       const values = form.getValues();
 
       setIsProcessing(true);
       setError(null);
       setSuccess(null);
-      setShowRecaptcha(false);
 
       const response = await apiFetch('/api/auth/reset-password', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-recaptcha-token': token,
         },
         body: JSON.stringify(values),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        setError(data.message);
+        setError(data?.message ?? 'فشلت معالجة الطلب. حاول مرة أخرى.');
         return;
       }
 
-      setSuccess(data.message);
+      setSuccess(
+        'إذا كان هناك حساب مرتبط بهذا البريد، فقد تم إرسال رابط إعادة تعيين كلمة المرور.',
+      );
       form.reset();
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'An unexpected error occurred. Please try again.',
+          : 'حدث خطأ غير متوقع. الرجاء المحاولة مرة أخرى.',
       );
     } finally {
       setIsProcessing(false);
@@ -90,10 +85,10 @@ export default function Page() {
         <form onSubmit={handleSubmit} className="block w-full space-y-5">
           <div className="text-center space-y-1 pb-3">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Reset Password
+              إعادة تعيين كلمة المرور
             </h1>
             <p className="text-sm text-muted-foreground">
-              Enter your email to receive a password reset link.
+              أدخل بريدك الإلكتروني لتصلك رسالة تحتوي على رابط إعادة التعيين.
             </p>
           </div>
 
@@ -120,11 +115,11 @@ export default function Page() {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>البريد الإلكتروني</FormLabel>
                 <FormControl>
                   <Input
                     type="email"
-                    placeholder="Enter your email address"
+                    placeholder="أدخل بريدك الإلكتروني"
                     disabled={!!success || isProcessing}
                     {...field}
                   />
@@ -134,30 +129,21 @@ export default function Page() {
             )}
           />
 
-          <RecaptchaPopover
-            open={showRecaptcha}
-            onOpenChange={(open) => {
-              if (!open) {
-                setShowRecaptcha(false);
-              }
-            }}
-            onVerify={handleVerifiedSubmit}
-            trigger={
-              <Button
-                type="submit"
-                disabled={!!success || isProcessing}
-                className="w-full"
-              >
-                {isProcessing ? <LoaderCircleIcon className="animate-spin" /> : null}
-                Submit
-              </Button>
-            }
-          />
+          <Button
+            type="submit"
+            disabled={!!success || isProcessing}
+            className="w-full"
+          >
+            {isProcessing ? (
+              <LoaderCircleIcon className="animate-spin" />
+            ) : null}
+            إرسال
+          </Button>
 
           <div className="space-y-3">
             <Button type="button" variant="outline" className="w-full" asChild>
               <Link href="/signin">
-                <ArrowLeft className="size-3.5" /> Back
+                رجوع <ArrowRight className="size-3.5" />
               </Link>
             </Button>
           </div>

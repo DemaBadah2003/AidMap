@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { UserDropdownMenu } from '@/partials/topbar/user-dropdown-menu';
-import { Menu, MapPin, Languages } from 'lucide-react';
+import { MapPin, Menu } from 'lucide-react';
 import { toAbsoluteUrl } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
 import { useScrollPosition } from '@/hooks/use-scroll-position';
@@ -19,18 +19,12 @@ import {
 import { Container } from '@/components/common/container';
 import { Breadcrumb } from './breadcrumb';
 import { SidebarMenu } from './sidebar-menu';
-import { useLanguage } from '@/providers/i18n-provider';
 
-export function Header() {
+export function Header({ showBrand = false }: { showBrand?: boolean }) {
   const [isSidebarSheetOpen, setIsSidebarSheetOpen] = useState(false);
   const pathname = usePathname();
   const scrollPosition = useScrollPosition();
   const headerSticky = scrollPosition > 0;
-  const { languageCode, changeLanguage } = useLanguage();
-
-  const toggleLanguage = () => {
-    changeLanguage(languageCode === 'ar' ? 'en' : 'ar');
-  };
 
   useEffect(() => {
     setIsSidebarSheetOpen(false);
@@ -44,7 +38,6 @@ export function Header() {
       )}
     >
       <Container className="flex items-center w-full gap-3">
-
         {/* Mobile: logo + hamburger */}
         <div className="flex items-center gap-2 lg:hidden">
           <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
@@ -76,24 +69,23 @@ export function Header() {
         </div>
 
         {/* Desktop: breadcrumb */}
-        <div className="hidden lg:flex flex-1 items-center">
+        <div className="hidden lg:flex flex-1 items-center gap-6">
+          {showBrand && (
+            <Link href="/dashboard" className="flex items-center gap-2 shrink-0">
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white">
+                <MapPin className="size-4" />
+              </div>
+              <span className="text-sm font-extrabold text-foreground">AidMap</span>
+            </Link>
+          )}
           <Breadcrumb />
         </div>
 
         {/* Spacer on mobile */}
         <div className="flex-1 lg:hidden" />
 
-        {/* Language toggle + User avatar */}
+        {/* User avatar */}
         <div className="flex items-center gap-3 shrink-0">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={toggleLanguage}
-            className="h-8 px-2.5 text-xs font-bold text-muted-foreground hover:text-foreground border border-border rounded-lg"
-          >
-            <Languages className="size-3.5 me-1" />
-            {languageCode === 'ar' ? 'EN' : 'AR'}
-          </Button>
           <UserDropdownMenu
             trigger={
               <img

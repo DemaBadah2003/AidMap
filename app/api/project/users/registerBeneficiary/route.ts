@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
-import { Prisma } from '@prisma/client'
+import { Prisma} from '@prisma/client'
 import prisma from '@/lib/prisma'
 import { requireAdminApi, requireStaffApi } from '@/lib/api/auth'
 

@@ -63,3 +63,6 @@ dist-ssr
 .claude/
 package-lock.json
 nul
+knip-files.json
+knip-compact.txt
+tsconfig.tsbuildinfo
