@@ -296,6 +296,12 @@ model Place {
   WaterPoint    WaterPoint?
 }
 
+model PlaceTile {
+  id        String   @id
+  data      Json
+  fetchedAt DateTime @default(now())
+}
+
 model Session {
   id           String   @id @default(cuid())
   sessionToken String   @unique

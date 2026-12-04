@@ -235,6 +235,7 @@ export function MapLibrePreview({
   const [topSearch, setTopSearch] = useState('')
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null)
   const [shelters, setShelters] = useState<ShelterItem[]>([])
+  const [osmError, setOsmError] = useState('')
   const [searchNotice, setSearchNotice] = useState('')
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlaceCard | null>(null)
   const [osmSearchItems, setOsmSearchItems] = useState<UnifiedSearchItem[]>([])
@@ -1111,25 +1112,13 @@ export function MapLibrePreview({
       cleanupOsm()
       setShelters([])
       setOsmSearchItems([])
+      setOsmError('')
       return
     }
 
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | null = null
-
-    const getBbox = () => {
-      try {
-        const b = map.getBounds()
-        return {
-          south: b.getSouth(),
-          west: b.getWest(),
-          north: b.getNorth(),
-          east: b.getEast(),
-        }
-      } catch {
-        return { south: 31.2, west: 34.2, north: 31.65, east: 34.6 }
-      }
-    }
+    let requestController: AbortController | null = null
 
     const attachLayerHandler = (type: HandlerItem['type'], layerId: string, handler: any) => {
       if (!map.getLayer(layerId)) return
@@ -1195,36 +1184,25 @@ export function MapLibrePreview({
     }
 
     async function run() {
+      requestController?.abort()
+      const controller = new AbortController()
+      requestController = controller
+      setOsmError('')
       try {
-        const { south, west, north, east } = getBbox()
-
-        const foodExtra = `
-          nwr["amenity"="community_centre"](${south},${west},${north},${east});
-          nwr["amenity"="social_centre"](${south},${west},${north},${east});
-          nwr["amenity"="marketplace"](${south},${west},${north},${east});
-          nwr["office"="ngo"](${south},${west},${north},${east});
-          nwr["social_facility"](${south},${west},${north},${east});
-          nwr["shop"="supermarket"](${south},${west},${north},${east});
-        `
-
-        const overpassQuery = `
-[out:json][timeout:25];
-(
-  ${osmAmenities
-    .map((a) => `nwr["amenity"="${a}"](${south},${west},${north},${east});`)
-    .join('\n')}
-  nwr["amenity"="school"](${south},${west},${north},${east});
-  ${foodExtra}
-);
-out center tags;
-`
-
-        const url =
-          'https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(overpassQuery)
-
-        const res = await fetch(url)
+        const center = map.getCenter()
+        const params = new URLSearchParams({
+          lat: String(center.lat),
+          lng: String(center.lng),
+        })
+        const res = await fetch(`/api/places?${params.toString()}`, {
+          signal: controller.signal,
+        })
+        if (!res.ok) throw new Error(`Places API returned HTTP ${res.status}`)
         const osm = await res.json()
-        if (cancelled) return
+        if (cancelled || controller.signal.aborted) return
+        setOsmError(
+          osm.stale === true ? 'تعذر تحديث الأماكن حالياً، حاول لاحقاً' : ''
+        )
 
         const rawShelters: ShelterItem[] = []
         const rawSearchItems: UnifiedSearchItem[] = []
@@ -1588,7 +1566,14 @@ out center tags;
 
         window.setTimeout(() => map.resize(), 60)
       } catch (err) {
-        console.error('OSM fetch failed:', err)
+        if (!controller.signal.aborted) {
+          console.error('OSM fetch failed:', err)
+          if (!cancelled) {
+            setOsmError('تعذر تحميل بيانات الأماكن. يرجى التحقق من الاتصال والمحاولة مرة أخرى.')
+          }
+        }
+      } finally {
+        if (requestController === controller) requestController = null
       }
     }
 
@@ -1596,7 +1581,7 @@ out center tags;
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
         if (!cancelled) run()
-      }, 350)
+      }, 800)
     }
 
     cleanupOsm()
@@ -1609,6 +1594,7 @@ out center tags;
     return () => {
       cancelled = true
       if (timer) clearTimeout(timer)
+      requestController?.abort()
       map.off('moveend', scheduleRun)
       map.off('zoomend', scheduleRun)
       cleanupOsm()
@@ -2113,6 +2099,21 @@ out center tags;
               ? 'جاري البحث...'
               : searchNotice || 'حدد موقعك أولاً ثم جرّب البحث أو اضغط على أي نقطة في الخريطة.'}
           </div>
+          {osmError && (
+            <div
+              role="alert"
+              style={{
+                marginTop: 8,
+                padding: '8px 10px',
+                borderRadius: 8,
+                background: '#fef2f2',
+                color: '#b91c1c',
+                fontSize: 12,
+              }}
+            >
+              {osmError}
+            </div>
+          )}
         </div>
 
         {selectedPlace && (
