@@ -115,6 +115,7 @@ const DEFAULT_OSM_CATEGORIES = {
   aid: true,
   food: true,
 } as const
+const OSM_TILE_SIZE = 0.02
 
 declare global {
   interface Window {
@@ -223,6 +224,8 @@ export function MapLibrePreview({
   const layersControlRef = useRef<IconButtonControl | null>(null)
   const queryControlRef = useRef<IconButtonControl | null>(null)
   const lastRouteKeyRef = useRef('')
+  const lastRequestedTileKeyRef = useRef<string | null>(null)
+  const hasOsmMarkersRef = useRef(false)
 
   const [layersOpen, setLayersOpen] = useState(false)
   const [queryMode, setQueryMode] = useState(false)
@@ -584,6 +587,7 @@ export function MapLibrePreview({
   }
 
   const cleanupOsm = () => {
+    hasOsmMarkersRef.current = false
     const map = mapRef.current
     if (!map) return
 
@@ -870,20 +874,25 @@ export function MapLibrePreview({
       showUserLocation: true,
     })
 
+    let lastLoc: UserLocation | null = null
     geolocate.on('geolocate', (pos: GeolocationPosition) => {
-      toast.info("جاري تحديد موقعك الحالي...");
       const current = {
         lng: pos.coords.longitude,
         lat: pos.coords.latitude,
       }
+      if (
+        lastLoc &&
+        Math.hypot(current.lng - lastLoc.lng, current.lat - lastLoc.lat) < 0.0002
+      ) {
+        return
+      }
+      lastLoc = current
       setUserLocation(current)
       setSearchNotice('تم تحديد موقعك. يمكنك الآن البحث وعرض أقرب النتائج.')
-
-      map.flyTo({
-        center: [current.lng, current.lat],
-        zoom: Math.max(map.getZoom(), 13),
-      })
     })
+    geolocate.on('trackuserlocationstart', () =>
+      toast.info('جاري تحديد موقعك الحالي...')
+    )
 
     map.addControl(geolocate, 'top-right')
 
@@ -1110,6 +1119,7 @@ export function MapLibrePreview({
 
     if (!osmEnabled) {
       cleanupOsm()
+      lastRequestedTileKeyRef.current = null
       setShelters([])
       setOsmSearchItems([])
       setOsmError('')
@@ -1184,30 +1194,51 @@ export function MapLibrePreview({
     }
 
     async function run() {
+      if (map.isMoving()) return
+      const center = map.getCenter()
+      const tileLat = Math.floor(center.lat / OSM_TILE_SIZE)
+      const tileLng = Math.floor(center.lng / OSM_TILE_SIZE)
+      const tileKey = `${tileLat}_${tileLng}`
+      if (tileKey === lastRequestedTileKeyRef.current) return
+      lastRequestedTileKeyRef.current = tileKey
+
       requestController?.abort()
       const controller = new AbortController()
       requestController = controller
-      setOsmError('')
+      const releaseTile = () => {
+        if (lastRequestedTileKeyRef.current === tileKey) {
+          lastRequestedTileKeyRef.current = null
+        }
+      }
       try {
-        const center = map.getCenter()
         const params = new URLSearchParams({
-          lat: String(center.lat),
-          lng: String(center.lng),
+          lat: String((tileLat + 0.5) * OSM_TILE_SIZE),
+          lng: String((tileLng + 0.5) * OSM_TILE_SIZE),
         })
         const res = await fetch(`/api/places?${params.toString()}`, {
           signal: controller.signal,
         })
         if (!res.ok) throw new Error(`Places API returned HTTP ${res.status}`)
         const osm = await res.json()
-        if (cancelled || controller.signal.aborted) return
-        setOsmError(
-          osm.stale === true ? 'تعذر تحديث الأماكن حالياً، حاول لاحقاً' : ''
-        )
+        if (cancelled || controller.signal.aborted) {
+          releaseTile()
+          return
+        }
+        const elements = Array.isArray(osm.elements) ? osm.elements : []
+        if (elements.length === 0) {
+          if (osm.stale === true) releaseTile()
+          setOsmError(
+            osm.stale === true && !hasOsmMarkersRef.current
+              ? 'تعذر تحديث الأماكن حالياً، حاول لاحقاً'
+              : ''
+          )
+          return
+        }
 
         const rawShelters: ShelterItem[] = []
         const rawSearchItems: UnifiedSearchItem[] = []
 
-        const allFeatures = (osm.elements || [])
+        const allFeatures = elements
           .filter((el: any) => {
             if (el.type === 'node') {
               return typeof el.lat === 'number' && typeof el.lon === 'number'
@@ -1332,6 +1363,17 @@ export function MapLibrePreview({
             }
           })
 
+        if (allFeatures.length === 0) {
+          if (osm.stale === true) releaseTile()
+          setOsmError(
+            osm.stale === true && !hasOsmMarkersRef.current
+              ? 'تعذر تحديث الأماكن حالياً، حاول لاحقاً'
+              : ''
+          )
+          return
+        }
+
+        setOsmError('')
         setShelters(rawShelters)
         setOsmSearchItems(rawSearchItems)
 
@@ -1563,15 +1605,13 @@ export function MapLibrePreview({
         attachPlaceCardHandler('osm-food-layer')
 
         applyLayerVisibility()
+        hasOsmMarkersRef.current = true
 
         window.setTimeout(() => map.resize(), 60)
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          console.error('OSM fetch failed:', err)
-          if (!cancelled) {
-            setOsmError('تعذر تحميل بيانات الأماكن. يرجى التحقق من الاتصال والمحاولة مرة أخرى.')
-          }
-        }
+      } catch (error) {
+        releaseTile()
+        if (error instanceof Error && error.name === 'AbortError') return
+        console.error('OSM fetch failed:', error)
       } finally {
         if (requestController === controller) requestController = null
       }
@@ -1581,22 +1621,30 @@ export function MapLibrePreview({
       if (timer) clearTimeout(timer)
       timer = setTimeout(() => {
         if (!cancelled) run()
-      }, 800)
+      }, 1000)
+    }
+
+    const cancelDuringMovement = () => {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+      requestController?.abort()
     }
 
     cleanupOsm()
     if (map.loaded()) run()
     else map.once('load', run)
 
+    map.on('movestart', cancelDuringMovement)
     map.on('moveend', scheduleRun)
-    map.on('zoomend', scheduleRun)
 
     return () => {
       cancelled = true
       if (timer) clearTimeout(timer)
       requestController?.abort()
+      map.off('movestart', cancelDuringMovement)
       map.off('moveend', scheduleRun)
-      map.off('zoomend', scheduleRun)
       cleanupOsm()
     }
   }, [osmEnabled, osmAmenitiesKey])
