@@ -1,15 +1,23 @@
 ﻿'use client';
 
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
-import { MapPin, Heart, Search, Shield, Menu, X, LogIn, LayoutDashboard } from 'lucide-react';
+import {
+  Heart,
+  LayoutDashboard,
+  LogIn,
+  MapPin,
+  Menu,
+  Search,
+  Shield,
+  X,
+} from 'lucide-react';
 import { useSession } from 'next-auth/react';
 
 const NAV_LINKS = [
   { href: '/', label: 'الرئيسية' },
-  { href: '/users/MapPreview', label: 'الخريطة' },
   { href: '/users/RegisterBeneficiary', label: 'تسجيل مستفيد' },
   { href: '/users/requestAid', label: 'طلب مساعدة' },
   { href: '/users/myAid', label: 'مساعداتي' },
@@ -17,10 +25,21 @@ const NAV_LINKS = [
 
 const MOBILE_NAV = [
   { href: '/', icon: <MapPin className="size-5" />, label: 'الرئيسية' },
-  { href: '/users/MapPreview', icon: <MapPin className="size-5" />, label: 'الخريطة' },
-  { href: '/users/RegisterBeneficiary', icon: <Shield className="size-5" />, label: 'تسجيل' },
-  { href: '/users/requestAid', icon: <Heart className="size-5" />, label: 'طلب مساعدة' },
-  { href: '/users/myAid', icon: <Search className="size-5" />, label: 'مساعداتي' },
+  {
+    href: '/users/RegisterBeneficiary',
+    icon: <Shield className="size-5" />,
+    label: 'تسجيل',
+  },
+  {
+    href: '/users/requestAid',
+    icon: <Heart className="size-5" />,
+    label: 'طلب مساعدة',
+  },
+  {
+    href: '/users/myAid',
+    icon: <Search className="size-5" />,
+    label: 'مساعداتي',
+  },
 ];
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
@@ -41,7 +60,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             </div>
             <div className="leading-tight">
               <p className="text-sm font-extrabold text-slate-900">AidMap</p>
-              <p className="hidden text-[10px] text-slate-500 sm:block">نظام الإغاثة الموحد</p>
+              <p className="hidden text-[10px] text-slate-500 sm:block">
+                نظام الإغاثة الموحد
+              </p>
             </div>
           </Link>
 
@@ -154,9 +175,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       </header>
 
       {/* Main content */}
-      <main className="flex-1 w-full">
-        {children}
-      </main>
+      <main className="flex-1 w-full">{children}</main>
 
       {/* Mobile bottom nav */}
       <nav className="fixed bottom-0 inset-x-0 z-50 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden">
@@ -171,7 +190,9 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                   active ? 'text-blue-600' : 'text-slate-500'
                 }`}
               >
-                <span className={`${active ? 'text-blue-600' : 'text-slate-400'}`}>
+                <span
+                  className={`${active ? 'text-blue-600' : 'text-slate-400'}`}
+                >
                   {item.icon}
                 </span>
                 {item.label}
