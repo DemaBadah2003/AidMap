@@ -22,4 +22,45 @@
       }
     }
   }
+
+  @media (max-width: 640px) {
+    .map-route-panel {
+      top: 8px !important;
+      left: 8px !important;
+      width: min(270px, calc(100% - 76px)) !important;
+      max-width: calc(100% - 76px) !important;
+      padding: 8px !important;
+    }
+
+    .map-route-mode-row {
+      gap: 4px !important;
+      margin-bottom: 6px !important;
+    }
+
+    .map-route-mode-row > button {
+      height: 28px !important;
+      padding: 0 7px !important;
+      font-size: 11px !important;
+    }
+
+    .map-route-mode-row > select {
+      min-width: 0 !important;
+      height: 28px !important;
+      padding: 0 5px !important;
+      font-size: 11px !important;
+    }
+
+    .map-route-search-field {
+      height: 34px !important;
+    }
+
+    .map-route-search-field > input {
+      padding: 0 8px !important;
+      font-size: 12px !important;
+    }
+
+    .map-route-search-field > button {
+      width: 36px !important;
+    }
+  }
 }

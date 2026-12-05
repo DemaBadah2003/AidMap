@@ -1950,6 +1950,7 @@ export function MapLibrePreview({
         />
 
         <div
+          className="map-route-panel"
           style={{
             position: 'absolute',
             top: 12,
@@ -1965,7 +1966,7 @@ export function MapLibrePreview({
             boxShadow: '0 10px 24px rgba(0,0,0,.16)',
           }}
         >
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+          <div className="map-route-mode-row" style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => setProfile('walking')}
@@ -2032,6 +2033,7 @@ export function MapLibrePreview({
           </div>
 
           <div
+            className="map-route-search-field"
             style={{
               display: 'flex',
               alignItems: 'center',
