@@ -1,22 +1,28 @@
-[node_modules/]
+# Dependencies
+node_modules/
+
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Build outputs
 /.next/
+.next
 /.vercel/
 /.turbo/
 /.output/
 /.cache/
+dist/
+dist-ssr
+build/
+coverage/
+tsconfig.tsbuildinfo
+
+# OS / Editor
 /.DS_Store
 /.idea/
 /.vscode/
-dist/
-build/
-coverage/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-*.local
 *.sublime-workspace
 *.sublime-project
 *.swp
@@ -25,24 +31,7 @@ pnpm-debug.log*
 *.bak
 *.orig
 *.patch
-*.tgz
-*.zip
-*.tar.gz
-*.pid
-*.seed
-*.sqlite
-*.sqlite3
-*.db
-*.db-journal
-*.pem
-*.key
-*.crt
-*.pfx
-*.p12
-*.cert
-*.csr
-*.pub
-*.lock
+
 # Logs
 logs
 *.log
@@ -52,17 +41,36 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-node_modules
-dist
-dist-ssr
+# Archives
+*.tgz
+*.zip
+*.tar.gz
 
-.next
+# Misc runtime / local files
+*.local
+*.pid
+*.seed
+*.lock
 
-.env
-.env.*
+# Databases
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+
+# Keys / certificates
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+*.cert
+*.csr
+*.pub
+
+# Tools / project specific
 .claude/
 package-lock.json
 nul
 knip-files.json
 knip-compact.txt
-tsconfig.tsbuildinfo
